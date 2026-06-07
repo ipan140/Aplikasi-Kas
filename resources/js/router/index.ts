@@ -5,6 +5,11 @@ import type { RouteRecordRaw } from 'vue-router'
 const routes: RouteRecordRaw[] = [
   {
     path: '/',
+    name: 'landing',
+    component: () => import('@/views/Landingpage.vue'),
+  },
+  {
+    path: '/dashboard',
     component: AppLayout,
     children: [
       {
@@ -112,11 +117,7 @@ const routes: RouteRecordRaw[] = [
       },
     ],
   },
-  {
-    path: '/landing',
-    name: 'landing',
-    component: () => import('@/views/pages/Landing.vue'),
-  },
+  // 3. Rute Auth dan Error tetap di luar AppLayout
   {
     path: '/pages/notfound',
     name: 'notfound',
@@ -137,6 +138,10 @@ const routes: RouteRecordRaw[] = [
     name: 'error',
     component: () => import('@/views/pages/auth/Error.vue'),
   },
+  {
+    path: '/:pathMatch(.*)*',
+    redirect: '/pages/notfound'
+  }
 ]
 
 const router = createRouter({

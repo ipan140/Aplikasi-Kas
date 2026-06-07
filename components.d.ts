@@ -36,6 +36,7 @@ declare module 'vue' {
     MultiSelect: typeof import('primevue/multiselect')['default']
     OrderList: typeof import('primevue/orderlist')['default']
     Panel: typeof import('primevue/panel')['default']
+    Password: typeof import('primevue/password')['default']
     PickList: typeof import('primevue/picklist')['default']
     ProgressBar: typeof import('primevue/progressbar')['default']
     Rating: typeof import('primevue/rating')['default']
