@@ -162,34 +162,23 @@ const doRegister = async () => {
 
     isLoading.value = true;
 
-    // Simpan sementara sebelum di-reset
-    const emailTemp = email.value;
-    const passwordTemp = password.value;
-
     try {
-        await api.get('/sanctum/csrf-cookie');
-
-        // Step 1: Register
-        await api.post('/api/register', {
+        // Tidak perlu csrf-cookie & tidak perlu hit /api/login lagi
+        // karena register langsung return user + token
+        const { data } = await api.post('/api/register', {
             name: name.value,
-            email: emailTemp,
-            password: passwordTemp,
+            email: email.value,
+            password: password.value,
             password_confirmation: confirmPassword.value,
         });
 
-        // Step 2: Auto-login agar session Sanctum terbentuk
-        const { data } = await api.post('/api/login', {
-            email: emailTemp,
-            password: passwordTemp,
-        });
-
-        // Step 3: Pastikan data.user ada sebelum disimpan
-        if (!data.user) {
-            throw new Error('Response tidak mengandung data user.');
+        // Pastikan data.user & data.token ada
+        if (!data.user || !data.token) {
+            throw new Error('Response tidak mengandung data user atau token.');
         }
 
-        // Step 4: Simpan ke store (+ localStorage via store)
-        authStore.setUser(data.user);
+        // Simpan user + token ke store & localStorage
+        authStore.setUser(data.user, data.token);
 
         successMessage.value = 'Akun berhasil dibuat! Mengalihkan ke dashboard...';
 
@@ -214,7 +203,7 @@ const doRegister = async () => {
                 password: laravelErrors?.password?.[0],
             };
         } else if (err.response?.status === 401) {
-            errorMessage.value = 'Registrasi berhasil tapi gagal masuk otomatis. Silakan login manual.';
+            errorMessage.value = 'Tidak diizinkan. Silakan coba lagi.';
         } else {
             errorMessage.value = err.message ?? 'Terjadi kesalahan server. Coba lagi.';
         }

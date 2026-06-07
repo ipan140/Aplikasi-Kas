@@ -14,6 +14,16 @@
                 </div>
                 <h2 class="font-display text-3xl font-medium text-slate-900 dark:text-white mb-2">Selamat Datang!</h2>
                 <p class="text-slate-500 dark:text-slate-400 font-medium">Masuk untuk melanjutkan</p>
+
+                <!-- Role badge -->
+                <div class="flex items-center justify-center gap-2 mt-3">
+                    <span class="text-slate-400 dark:text-slate-500 text-sm">Masuk sebagai</span>
+                    <span
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 text-sm font-medium">
+                        <i class="pi pi-user text-xs"></i>
+                        Pengguna
+                    </span>
+                </div>
             </div>
 
             <!-- Error Alert -->
@@ -74,10 +84,10 @@ import Password from 'primevue/password';
 import Checkbox from 'primevue/checkbox';
 import Dialog from 'primevue/dialog';
 import api from '@/api/axios';
-import { useAuthStore } from '@/stores/auth';  // ← tambah
+import { useAuthStore } from '@/stores/auth';
 
 const router = useRouter();
-const authStore = useAuthStore();              // ← tambah
+const authStore = useAuthStore();
 
 const props = defineProps({
     modelValue: { type: Boolean, default: false }
@@ -107,15 +117,14 @@ const doLogin = async () => {
     isLoading.value = true;
 
     try {
-        await api.get('/sanctum/csrf-cookie');
-
+        // Tidak perlu csrf-cookie karena pakai token
         const { data } = await api.post('/api/login', {
             email: email.value,
             password: password.value,
         });
 
-        // ← Simpan user ke store
-        authStore.setUser(data.user);
+        // Simpan user + token ke store & localStorage
+        authStore.setUser(data.user, data.token);
 
         email.value = '';
         password.value = '';
@@ -131,7 +140,7 @@ const doLogin = async () => {
                 email: laravelErrors?.email?.[0],
                 password: laravelErrors?.password?.[0],
             };
-        } else if (err.response?.status === 401 || err.response?.status === 403) {
+        } else if (err.response?.status === 401) {
             errorMessage.value = 'Email atau password salah.';
         } else {
             errorMessage.value = 'Terjadi kesalahan server. Coba lagi.';

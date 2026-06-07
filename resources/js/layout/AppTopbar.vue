@@ -5,6 +5,7 @@ import { useLayout } from '@/layout/composables/layout'
 import { useAuthStore } from '@/stores/auth'
 import AppConfigurator from './AppConfigurator.vue'
 import Menu from 'primevue/menu'
+import Avatar from 'primevue/avatar'
 
 const { toggleMenu, toggleDarkMode, isDarkTheme } = useLayout()
 const authStore = useAuthStore()
@@ -12,7 +13,6 @@ const router = useRouter()
 
 const menu = ref()
 
-// ← pakai computed agar reaktif setelah login
 const userMenuItems = computed(() => [
   {
     label: authStore.user?.name ?? 'User',
@@ -45,8 +45,14 @@ const toggleUserMenu = (event: Event) => {
 }
 
 const doLogout = async () => {
-  await authStore.logout()
-  router.push('/')
+  try {
+    await authStore.logout()
+  } catch (e) {
+    // Tetap redirect meski logout API gagal
+    // (misal token sudah expired)
+  } finally {
+    router.push('/')
+  }
 }
 </script>
 
@@ -85,8 +91,8 @@ const doLogout = async () => {
           <AppConfigurator />
         </div>
       </div>
-      
-      <!-- User Button — ganti Avatar dengan layout-topbar-action biasa -->
+
+      <!-- User Button -->
       <button type="button" class="layout-topbar-action" @click="toggleUserMenu" aria-haspopup="true"
         aria-controls="user_menu">
         <i class="pi pi-user"></i>
@@ -96,13 +102,13 @@ const doLogout = async () => {
         <template #start>
           <div class="flex items-center gap-3 px-3 py-3 border-b border-surface-200 dark:border-surface-700">
             <Avatar :label="authStore.user?.name?.charAt(0).toUpperCase() ?? 'U'" shape="circle"
-              class="flex-shrink-0" />
+              class="flex-shrink-0 bg-emerald-500 text-white" />
             <div class="min-w-0">
               <p class="text-sm font-semibold m-0 truncate">
-                {{ authStore.user?.name }}
+                {{ authStore.user?.name ?? 'User' }}
               </p>
               <p class="text-xs text-surface-500 m-0 truncate">
-                {{ authStore.user?.email }}
+                {{ authStore.user?.email ?? '' }}
               </p>
             </div>
           </div>
