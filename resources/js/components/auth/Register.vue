@@ -15,26 +15,77 @@
                 </div>
                 <h2 class="font-display text-3xl font-medium text-slate-900 dark:text-white mb-2">Buat Akun</h2>
                 <p class="text-slate-500 dark:text-slate-400 font-medium">Daftar gratis dan mulai kelola keuangan</p>
+
+                <!-- Role badge -->
+                <div class="flex items-center justify-center gap-2 mt-3">
+                    <span class="text-slate-400 dark:text-slate-500 text-sm">Daftar sebagai</span>
+                    <span
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 text-sm font-medium">
+                        <i class="pi pi-user text-xs"></i>
+                        Pengguna
+                    </span>
+                </div>
+            </div>
+
+            <!-- Error Alert -->
+            <div v-if="errorMessage"
+                class="mb-4 px-4 py-3 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                <p class="text-red-600 dark:text-red-400 text-sm text-center">{{ errorMessage }}</p>
+            </div>
+
+            <!-- Success Alert -->
+            <div v-if="successMessage"
+                class="mb-4 px-4 py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800">
+                <p class="text-emerald-600 dark:text-emerald-400 text-sm text-center">{{ successMessage }}</p>
             </div>
 
             <!-- Form -->
             <div>
                 <label class="block text-slate-900 dark:text-white text-lg font-medium mb-2">Nama Lengkap</label>
-                <InputText type="text" v-model="name" placeholder="John Doe" class="w-full mb-6" />
+                <InputText type="text" v-model="name" placeholder="John Doe" class="w-full mb-1"
+                    :class="{ 'p-invalid': errors.name }" />
+                <small v-if="errors.name" class="text-red-500 block mb-4">{{ errors.name }}</small>
+                <div v-else class="mb-6" />
 
                 <label class="block text-slate-900 dark:text-white text-lg font-medium mb-2">Email</label>
-                <InputText type="email" v-model="email" placeholder="email@anda.com" class="w-full mb-6" />
+                <InputText type="email" v-model="email" placeholder="email@gmail.com" class="w-full mb-1"
+                    :class="{ 'p-invalid': errors.email }" />
+                <small v-if="errors.email" class="text-red-500 block mb-4">{{ errors.email }}</small>
+                <div v-else class="mb-6" />
 
                 <label class="block text-slate-900 dark:text-white text-lg font-medium mb-2">Password</label>
                 <Password v-model="password" placeholder="Min. 8 karakter" :toggleMask="true" :feedback="false" fluid
-                    class="mb-4" />
+                    class="mb-1" :class="{ 'p-invalid': errors.password }" />
+                <small v-if="errors.password" class="text-red-500 block mb-4">{{ errors.password }}</small>
+                <div v-else class="mb-4" />
 
                 <label class="block text-slate-900 dark:text-white text-lg font-medium mb-2 mt-4">Konfirmasi
                     Password</label>
                 <Password v-model="confirmPassword" placeholder="Ulangi password" :toggleMask="true" :feedback="false"
-                    fluid class="mb-8" />
+                    fluid class="mb-1" :class="{ 'p-invalid': errors.confirmPassword }" />
+                <small v-if="errors.confirmPassword" class="text-red-500 block mb-4">{{ errors.confirmPassword
+                    }}</small>
+                <div v-else class="mb-6" />
 
-                <Button label="Daftar Sekarang" class="w-full" @click="doRegister" />
+                <!-- Terms checkbox -->
+                <div class="mb-8">
+                    <div class="flex items-center gap-2">
+                        <Checkbox v-model="agreeTerms" binary id="agreeTerms"
+                            :class="{ 'p-invalid': errors.agreeTerms }" />
+                        <label for="agreeTerms"
+                            class="text-slate-600 dark:text-slate-400 cursor-pointer select-none text-sm">
+                            Saya menyetujui
+                            <a href="#"
+                                class="text-emerald-600 dark:text-emerald-400 font-medium hover:underline">Syarat &
+                                Ketentuan</a>
+                            yang berlaku
+                        </label>
+                    </div>
+                    <small v-if="errors.agreeTerms" class="text-red-500 block mt-1 ml-6">{{ errors.agreeTerms }}</small>
+                </div>
+
+                <Button label="Daftar Sekarang" class="w-full" :loading="isLoading" :disabled="isLoading || !agreeTerms"
+                    @click="doRegister" />
             </div>
 
             <p class="text-center text-slate-500 dark:text-slate-400 text-sm mt-8 mb-0">
@@ -49,15 +100,19 @@
     </Dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Password from 'primevue/password';
+import Checkbox from 'primevue/checkbox';
 import Dialog from 'primevue/dialog';
+import api from '@/api/axios';
+import { useAuthStore } from '@/stores/auth';
 
 const router = useRouter();
+const authStore = useAuthStore();
 
 const props = defineProps({
     modelValue: { type: Boolean, default: false }
@@ -74,18 +129,102 @@ const name = ref('');
 const email = ref('');
 const password = ref('');
 const confirmPassword = ref('');
+const agreeTerms = ref(false);
+const isLoading = ref(false);
+const errorMessage = ref('');
+const successMessage = ref('');
+const errors = ref<{
+    name?: string;
+    email?: string;
+    password?: string;
+    confirmPassword?: string;
+    agreeTerms?: string;
+}>({});
 
-const doRegister = () => {
-    // TODO: implement register logic
-    visible.value = false;
-    name.value = '';
-    email.value = '';
-    password.value = '';
-    confirmPassword.value = '';
-    router.push('/dashboard');
+const resetState = () => {
+    errorMessage.value = '';
+    successMessage.value = '';
+    errors.value = {};
+};
+
+const doRegister = async () => {
+    resetState();
+
+    if (!agreeTerms.value) {
+        errors.value.agreeTerms = 'Anda harus menyetujui syarat & ketentuan.';
+        return;
+    }
+
+    if (password.value !== confirmPassword.value) {
+        errors.value.confirmPassword = 'Konfirmasi password tidak cocok.';
+        return;
+    }
+
+    isLoading.value = true;
+
+    // Simpan sementara sebelum di-reset
+    const emailTemp = email.value;
+    const passwordTemp = password.value;
+
+    try {
+        await api.get('/sanctum/csrf-cookie');
+
+        // Step 1: Register
+        await api.post('/api/register', {
+            name: name.value,
+            email: emailTemp,
+            password: passwordTemp,
+            password_confirmation: confirmPassword.value,
+        });
+
+        // Step 2: Auto-login agar session Sanctum terbentuk
+        const { data } = await api.post('/api/login', {
+            email: emailTemp,
+            password: passwordTemp,
+        });
+
+        // Step 3: Pastikan data.user ada sebelum disimpan
+        if (!data.user) {
+            throw new Error('Response tidak mengandung data user.');
+        }
+
+        // Step 4: Simpan ke store (+ localStorage via store)
+        authStore.setUser(data.user);
+
+        successMessage.value = 'Akun berhasil dibuat! Mengalihkan ke dashboard...';
+
+        // Reset form
+        name.value = '';
+        email.value = '';
+        password.value = '';
+        confirmPassword.value = '';
+        agreeTerms.value = false;
+
+        setTimeout(() => {
+            visible.value = false;
+            router.push('/dashboard');
+        }, 1200);
+
+    } catch (err: any) {
+        if (err.response?.status === 422) {
+            const laravelErrors = err.response.data.errors;
+            errors.value = {
+                name: laravelErrors?.name?.[0],
+                email: laravelErrors?.email?.[0],
+                password: laravelErrors?.password?.[0],
+            };
+        } else if (err.response?.status === 401) {
+            errorMessage.value = 'Registrasi berhasil tapi gagal masuk otomatis. Silakan login manual.';
+        } else {
+            errorMessage.value = err.message ?? 'Terjadi kesalahan server. Coba lagi.';
+        }
+    } finally {
+        isLoading.value = false;
+    }
 };
 
 const switchToLogin = () => {
+    resetState();
     visible.value = false;
     emit('open-login');
 };

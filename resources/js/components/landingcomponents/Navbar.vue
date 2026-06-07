@@ -28,7 +28,32 @@
                 <Button icon="pi pi-bars" text rounded class="nav-hamburger md:hidden" @click="mobileMenuVisible = true"
                     aria-label="Menu" />
 
-                <Button label="Masuk" icon="pi pi-sign-in" class="btn-masuk hidden md:inline-flex" rounded
+                <!-- Kalau sudah login tampilkan nama + dropdown -->
+                <template v-if="authStore.isLoggedIn">
+                    <Button :label="authStore.user?.name ?? 'User'" icon="pi pi-user" iconPos="left"
+                        class="btn-masuk hidden md:inline-flex" rounded @click="toggleUserMenu" aria-haspopup="true"
+                        aria-controls="user_menu_nav" />
+                    <Menu ref="userMenu" id="user_menu_nav" :model="userMenuItems" popup>
+                        <template #start>
+                            <div
+                                class="flex items-center gap-3 px-3 py-3 border-b border-surface-200 dark:border-surface-700">
+                                <Avatar :label="authStore.user?.name?.charAt(0).toUpperCase() ?? 'U'" shape="circle"
+                                    class="flex-shrink-0" />
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold m-0 truncate">
+                                        {{ authStore.user?.name }}
+                                    </p>
+                                    <p class="text-xs text-surface-500 m-0 truncate">
+                                        {{ authStore.user?.email }}
+                                    </p>
+                                </div>
+                            </div>
+                        </template>
+                    </Menu>
+                </template>
+
+                <!-- Kalau belum login tampilkan tombol Masuk -->
+                <Button v-else label="Masuk" icon="pi pi-sign-in" class="btn-masuk hidden md:inline-flex" rounded
                     @click="$emit('open-login')" />
             </div>
         </div>
@@ -53,7 +78,6 @@
                 </a>
             </div>
 
-            <!-- Dark mode + Masuk sejajar -->
             <div class="drawer-bottom-actions">
                 <div class="drawer-theme-row">
                     <span class="drawer-theme-label">
@@ -63,24 +87,55 @@
                     <ToggleSwitch v-model="isDark" @change="applyTheme" class="theme-switch" />
                 </div>
 
-                <Button label="Masuk Sekarang" icon="pi pi-sign-in" class="btn-masuk-mobile w-full justify-center"
-                    rounded @click="() => { mobileMenuVisible = false; $emit('open-login'); }" />
+                <!-- Mobile: sudah login -->
+                <template v-if="authStore.isLoggedIn">
+                    <div class="mobile-user-info">
+                        <Avatar :label="authStore.user?.name?.charAt(0).toUpperCase() ?? 'U'" shape="circle"
+                            class="flex-shrink-0" />
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold m-0 truncate text-surface-900 dark:text-white">
+                                {{ authStore.user?.name }}
+                            </p>
+                            <p class="text-xs text-surface-500 m-0 truncate">
+                                {{ authStore.user?.email }}
+                            </p>
+                        </div>
+                    </div>
+                    <Button label="Dashboard" icon="pi pi-th-large" class="btn-masuk-mobile w-full justify-center"
+                        rounded @click="() => { mobileMenuVisible = false; router.push('/dashboard') }" />
+                    <Button label="Keluar" icon="pi pi-sign-out" severity="danger" outlined
+                        class="w-full justify-center" rounded
+                        @click="() => { mobileMenuVisible = false; doLogout() }" />
+                </template>
+
+                <!-- Mobile: belum login -->
+                <Button v-else label="Masuk Sekarang" icon="pi pi-sign-in"
+                    class="btn-masuk-mobile w-full justify-center" rounded
+                    @click="() => { mobileMenuVisible = false; $emit('open-login'); }" />
             </div>
         </Drawer>
     </nav>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue';
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
 import Menubar from 'primevue/menubar';
 import Drawer from 'primevue/drawer';
 import ToggleSwitch from 'primevue/toggleswitch';
+import Menu from 'primevue/menu';
+import Avatar from 'primevue/avatar';
+import { useAuthStore } from '@/stores/auth';
 
 defineEmits(['open-login']);
 
+const router = useRouter();
+const authStore = useAuthStore();
+
 const mobileMenuVisible = ref(false);
 const isDark = ref(false);
+const userMenu = ref();
 
 const menuItems = ref([
     { label: 'Fitur', icon: 'pi-sparkles', url: '#fitur' },
@@ -89,6 +144,39 @@ const menuItems = ref([
     { label: 'FAQ', icon: 'pi-question-circle', url: '#faq' },
     { label: 'Kontak', icon: 'pi-envelope', url: '#kontak' },
 ]);
+
+const userMenuItems = computed(() => [
+    {
+        label: authStore.user?.name ?? 'User',
+        items: [
+            {
+                label: 'Dashboard',
+                icon: 'pi pi-th-large',
+                command: () => router.push('/dashboard')
+            },
+            {
+                label: 'Profil Saya',
+                icon: 'pi pi-id-card',
+                command: () => router.push('/profile')
+            },
+            { separator: true },
+            {
+                label: 'Keluar',
+                icon: 'pi pi-sign-out',
+                command: () => doLogout()
+            }
+        ]
+    }
+]);
+
+const toggleUserMenu = (event: Event) => {
+    userMenu.value.toggle(event);
+};
+
+const doLogout = async () => {
+    await authStore.logout();
+    router.push('/');
+};
 
 function applyTheme() {
     const html = document.documentElement;
@@ -313,6 +401,17 @@ onMounted(() => {
     box-shadow: 0 4px 24px rgba(16, 185, 129, 0.5);
 }
 
+/* ── Mobile User Info ────────────────────────────────────── */
+.mobile-user-info {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    background: rgba(16, 185, 129, 0.06);
+    border: 1px solid rgba(16, 185, 129, 0.12);
+}
+
 /* ── Mobile Drawer ───────────────────────────────────────── */
 :deep(.mobile-drawer) {
     background: #ffffff;
@@ -352,7 +451,6 @@ onMounted(() => {
     gap: 0.5rem;
 }
 
-/* ── Menu Items ──────────────────────────────────────────── */
 .mobile-menu {
     display: flex;
     flex-direction: column;
@@ -403,7 +501,6 @@ onMounted(() => {
     font-size: 0.875rem;
 }
 
-/* ── Bottom Actions ──────────────────────────────────────── */
 .drawer-bottom-actions {
     margin-top: auto;
     padding-top: 1rem;
@@ -453,7 +550,6 @@ onMounted(() => {
     background: linear-gradient(135deg, #059669, #10b981) !important;
 }
 
-/* ── Responsive ──────────────────────────────────────────── */
 @media screen and (min-width: 768px) {
     :deep(.nav-hamburger) {
         display: none !important;

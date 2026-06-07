@@ -16,14 +16,25 @@
                 <p class="text-slate-500 dark:text-slate-400 font-medium">Masuk untuk melanjutkan</p>
             </div>
 
+            <!-- Error Alert -->
+            <div v-if="errorMessage"
+                class="mb-4 px-4 py-3 rounded-2xl bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                <p class="text-red-600 dark:text-red-400 text-sm text-center">{{ errorMessage }}</p>
+            </div>
+
             <!-- Form -->
             <div>
                 <label class="block text-slate-900 dark:text-white text-lg font-medium mb-2">Email</label>
-                <InputText type="email" v-model="email" placeholder="email@anda.com" class="w-full mb-6" />
+                <InputText type="email" v-model="email" placeholder="email@anda.com" class="w-full mb-1"
+                    :class="{ 'p-invalid': errors.email }" />
+                <small v-if="errors.email" class="text-red-500 block mb-4">{{ errors.email }}</small>
+                <div v-else class="mb-6" />
 
                 <label class="block text-slate-900 dark:text-white text-lg font-medium mb-2">Password</label>
                 <Password v-model="password" placeholder="Password" :toggleMask="true" :feedback="false" fluid
-                    class="mb-4" />
+                    class="mb-1" :class="{ 'p-invalid': errors.password }" />
+                <small v-if="errors.password" class="text-red-500 block mb-4">{{ errors.password }}</small>
+                <div v-else class="mb-4" />
 
                 <div class="flex items-center justify-between mt-2 mb-8 gap-4">
                     <div class="flex items-center gap-2">
@@ -38,7 +49,8 @@
                     </span>
                 </div>
 
-                <Button label="Masuk Sekarang" class="w-full" @click="doLogin" />
+                <Button label="Masuk Sekarang" class="w-full" :loading="isLoading" :disabled="isLoading"
+                    @click="doLogin" />
             </div>
 
             <p class="text-center text-slate-500 dark:text-slate-400 text-sm mt-8 mb-0">
@@ -53,7 +65,7 @@
     </Dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
@@ -61,8 +73,11 @@ import InputText from 'primevue/inputtext';
 import Password from 'primevue/password';
 import Checkbox from 'primevue/checkbox';
 import Dialog from 'primevue/dialog';
+import api from '@/api/axios';
+import { useAuthStore } from '@/stores/auth';  // ← tambah
 
 const router = useRouter();
+const authStore = useAuthStore();              // ← tambah
 
 const props = defineProps({
     modelValue: { type: Boolean, default: false }
@@ -78,17 +93,56 @@ const visible = computed({
 const email = ref('');
 const password = ref('');
 const rememberMe = ref(false);
+const isLoading = ref(false);
+const errorMessage = ref('');
+const errors = ref<{ email?: string; password?: string }>({});
 
-const doLogin = () => {
-    // TODO: implement real login logic / auth check
-    visible.value = false;
-    email.value = '';
-    password.value = '';
-    rememberMe.value = false;
-    router.push('/dashboard');
+const resetState = () => {
+    errorMessage.value = '';
+    errors.value = {};
+};
+
+const doLogin = async () => {
+    resetState();
+    isLoading.value = true;
+
+    try {
+        await api.get('/sanctum/csrf-cookie');
+
+        const { data } = await api.post('/api/login', {
+            email: email.value,
+            password: password.value,
+        });
+
+        // ← Simpan user ke store
+        authStore.setUser(data.user);
+
+        email.value = '';
+        password.value = '';
+        rememberMe.value = false;
+        visible.value = false;
+
+        router.push('/dashboard');
+
+    } catch (err: any) {
+        if (err.response?.status === 422) {
+            const laravelErrors = err.response.data.errors;
+            errors.value = {
+                email: laravelErrors?.email?.[0],
+                password: laravelErrors?.password?.[0],
+            };
+        } else if (err.response?.status === 401 || err.response?.status === 403) {
+            errorMessage.value = 'Email atau password salah.';
+        } else {
+            errorMessage.value = 'Terjadi kesalahan server. Coba lagi.';
+        }
+    } finally {
+        isLoading.value = false;
+    }
 };
 
 const switchToRegister = () => {
+    resetState();
     visible.value = false;
     emit('open-register');
 };

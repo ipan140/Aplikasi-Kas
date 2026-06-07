@@ -6,7 +6,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'landing',
-    component: () => import('@/views/Landingpage.vue'),
+    component: () => import('@/views/LandingPage.vue'),
   },
   {
     path: '/dashboard',
