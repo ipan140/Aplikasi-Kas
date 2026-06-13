@@ -111,6 +111,9 @@ import Dialog from 'primevue/dialog';
 import api from '@/api/axios';
 import { useAuthStore } from '@/stores/auth';
 
+// Mengimpor AxiosError untuk pengetikan (typing) error yang lebih aman
+import { AxiosError } from 'axios';
+
 const router = useRouter();
 const authStore = useAuthStore();
 
@@ -150,6 +153,7 @@ const resetState = () => {
 const doRegister = async () => {
     resetState();
 
+    // 1. Validasi Frontend Dasar
     if (!agreeTerms.value) {
         errors.value.agreeTerms = 'Anda harus menyetujui syarat & ketentuan.';
         return;
@@ -163,49 +167,59 @@ const doRegister = async () => {
     isLoading.value = true;
 
     try {
-        // Tidak perlu csrf-cookie & tidak perlu hit /api/login lagi
-        // karena register langsung return user + token
+        // 2. Request ke Backend
         const { data } = await api.post('/api/register', {
             name: name.value,
             email: email.value,
             password: password.value,
-            password_confirmation: confirmPassword.value,
+            password_confirmation: confirmPassword.value, // Laravel mengharapkan key ini
         });
 
-        // Pastikan data.user & data.token ada
+        // 3. Validasi Response
         if (!data.user || !data.token) {
             throw new Error('Response tidak mengandung data user atau token.');
         }
 
-        // Simpan user + token ke store & localStorage
+        // 4. Simpan ke Pinia & LocalStorage
         authStore.setUser(data.user, data.token);
 
+        // 5. Skenario Sukses
         successMessage.value = 'Akun berhasil dibuat! Mengalihkan ke dashboard...';
 
-        // Reset form
-        name.value = '';
-        email.value = '';
-        password.value = '';
-        confirmPassword.value = '';
-        agreeTerms.value = false;
-
+        // Opsional: Anda bisa menunda pengosongan form agar UI tidak berkedip kosong
+        // sebelum pindah halaman, tapi cara Anda sudah oke.
         setTimeout(() => {
+            name.value = '';
+            email.value = '';
+            password.value = '';
+            confirmPassword.value = '';
+            agreeTerms.value = false;
+            
             visible.value = false;
             router.push('/dashboard');
         }, 1200);
 
-    } catch (err: any) {
-        if (err.response?.status === 422) {
-            const laravelErrors = err.response.data.errors;
-            errors.value = {
-                name: laravelErrors?.name?.[0],
-                email: laravelErrors?.email?.[0],
-                password: laravelErrors?.password?.[0],
-            };
-        } else if (err.response?.status === 401) {
-            errorMessage.value = 'Tidak diizinkan. Silakan coba lagi.';
+    } catch (err: unknown) {
+        // 6. Penanganan Error Menggunakan TypeScript Standar
+        if (err instanceof AxiosError) {
+            if (err.response?.status === 422) {
+                // Tangkap error validasi dari Laravel
+                const laravelErrors = err.response.data.errors;
+                errors.value = {
+                    name: laravelErrors?.name?.[0],
+                    email: laravelErrors?.email?.[0],
+                    password: laravelErrors?.password?.[0],
+                };
+            } else {
+                // Tangkap error API lainnya (500, dll)
+                errorMessage.value = err.response?.data?.message || 'Terjadi kesalahan server. Coba lagi.';
+            }
+        } else if (err instanceof Error) {
+            // Tangkap error dari blok `throw new Error(...)` di atas
+            errorMessage.value = err.message;
         } else {
-            errorMessage.value = err.message ?? 'Terjadi kesalahan server. Coba lagi.';
+            // Fallback terakhir
+            errorMessage.value = 'Terjadi kesalahan yang tidak terduga.';
         }
     } finally {
         isLoading.value = false;

@@ -10,6 +10,8 @@ Route::post('/login',    [AuthController::class, 'login']);
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
-    Route::get('/user',    [AuthController::class, 'me']);
+    // UBAH BARIS INI: dari '/user' menjadi '/me'
+    Route::get('/me',      [AuthController::class, 'me']);
+
     Route::post('/logout', [AuthController::class, 'logout']);
 });

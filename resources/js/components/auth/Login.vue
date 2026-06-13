@@ -78,13 +78,12 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import Button from 'primevue/button';
-import InputText from 'primevue/inputtext';
-import Password from 'primevue/password';
-import Checkbox from 'primevue/checkbox';
-import Dialog from 'primevue/dialog';
-import api from '@/api/axios';
+// Asumsi: File ini berisi konfigurasi axios (interceptors) yang kita buat tadi
+import api from '@/api/axios'; 
 import { useAuthStore } from '@/stores/auth';
+
+// Mengimpor AxiosError untuk pengetikan (typing) error yang lebih baik
+import { AxiosError } from 'axios'; 
 
 const router = useRouter();
 const authStore = useAuthStore();
@@ -117,33 +116,44 @@ const doLogin = async () => {
     isLoading.value = true;
 
     try {
-        // Tidak perlu csrf-cookie karena pakai token
         const { data } = await api.post('/api/login', {
             email: email.value,
             password: password.value,
+            // Opsional: Kirimkan rememberMe jika backend Anda memprosesnya
+            // remember: rememberMe.value 
         });
 
-        // Simpan user + token ke store & localStorage
+        // PENTING: Pastikan authStore ini menyimpan token ke localStorage 
+        // dengan nama key 'auth_token' agar terbaca oleh axios interceptor
         authStore.setUser(data.user, data.token);
 
+        // Bersihkan form
         email.value = '';
         password.value = '';
         rememberMe.value = false;
+        
+        // Tutup modal
         visible.value = false;
 
+        // Pindah halaman
         router.push('/dashboard');
 
-    } catch (err: any) {
-        if (err.response?.status === 422) {
-            const laravelErrors = err.response.data.errors;
-            errors.value = {
-                email: laravelErrors?.email?.[0],
-                password: laravelErrors?.password?.[0],
-            };
-        } else if (err.response?.status === 401) {
-            errorMessage.value = 'Email atau password salah.';
+    } catch (err: unknown) {
+        // Pengecekan tipe error bawaan Axios untuk TypeScript yang lebih aman
+        if (err instanceof AxiosError) {
+            if (err.response?.status === 422) {
+                const laravelErrors = err.response.data.errors;
+                errors.value = {
+                    email: laravelErrors?.email?.[0],
+                    password: laravelErrors?.password?.[0],
+                };
+            } else if (err.response?.status === 401) {
+                errorMessage.value = 'Email atau password salah.';
+            } else {
+                errorMessage.value = err.response?.data?.message || 'Terjadi kesalahan server. Coba lagi.';
+            }
         } else {
-            errorMessage.value = 'Terjadi kesalahan server. Coba lagi.';
+            errorMessage.value = 'Terjadi kesalahan yang tidak terduga.';
         }
     } finally {
         isLoading.value = false;
