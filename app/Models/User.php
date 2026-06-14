@@ -5,11 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens; // 1. Penting untuk Sanctum
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable; // 2. Tambahkan HasApiTokens
+    use HasApiTokens, HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -18,7 +18,16 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'role',       // ← tambah
+        'role', // jika memang ada kolom role pada tabel users
+
+        // tambahan sesuai database
+        'phone',
+        'avatar',
+        'status',
+        'two_fa_enabled',
+        'sso_provider',
+        'sso_id',
+        'last_login_at',
     ];
 
     // Helper cek role
@@ -33,7 +42,71 @@ class User extends Authenticatable
     }
 
     /**
-     * The attributes that should be hidden for serialization.
+     * Relasi Activity Log
+     */
+    public function activityLogs()
+    {
+        return $this->hasMany(ActivityLog::class);
+    }
+
+    /**
+     * Relasi Notification
+     */
+    public function notifications()
+    {
+        return $this->hasMany(Notification::class);
+    }
+
+    /**
+     * Journal yang dibuat user
+     */
+    public function createdJournals()
+    {
+        return $this->hasMany(Journal::class, 'created_by');
+    }
+
+    /**
+     * Journal yang disetujui user
+     */
+    public function approvedJournals()
+    {
+        return $this->hasMany(Journal::class, 'approved_by');
+    }
+
+    /**
+     * Bank Reconciliation
+     */
+    public function bankReconciliations()
+    {
+        return $this->hasMany(BankReconciliation::class, 'reconciled_by');
+    }
+
+    /**
+     * Closing Period
+     */
+    public function closingPeriods()
+    {
+        return $this->hasMany(ClosingPeriod::class, 'closed_by');
+    }
+
+    /**
+     * Donation Verification
+     */
+    public function donationVerifications()
+    {
+        return $this->hasMany(DonationVerification::class, 'verified_by');
+    }
+
+    /**
+     * Inventory Movement
+     */
+    public function inventoryMovements()
+    {
+        return $this->hasMany(InventoryMovement::class, 'created_by');
+    }
+
+    /**
+     * Hidden attributes
      */
     protected $hidden = [
         'password',
@@ -41,13 +114,15 @@ class User extends Authenticatable
     ];
 
     /**
-     * Get the attributes that should be cast.
+     * Attribute casting
      */
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'last_login_at'     => 'datetime',
+            'two_fa_enabled'    => 'boolean',
+            'password'          => 'hashed',
         ];
     }
 }

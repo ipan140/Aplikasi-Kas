@@ -1,0 +1,33 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('approval_request_logs', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('request_id')->constrained('approval_requests')->cascadeOnDelete();
+            $table->foreignId('acted_by')->constrained('users')->cascadeOnDelete();
+            $table->integer('step_order');
+            $table->string('action');
+            $table->text('notes')->nullable();
+            $table->timestamp('acted_at')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('approval_request_logs');
+    }
+};

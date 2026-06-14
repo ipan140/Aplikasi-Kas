@@ -14,7 +14,18 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
-            $table->enum('role', ['admin', 'user'])->default('user'); // ← tambah
+            $table->enum('role', ['admin', 'user'])->default('user');
+            
+            // --- KOLOM TAMBAHAN UNTUK SAAS ---
+            $table->string('phone')->nullable();
+            $table->string('avatar')->nullable(); 
+            $table->string('status')->default('active');
+            $table->boolean('two_fa_enabled')->default(false);
+            $table->string('sso_provider')->nullable();
+            $table->string('sso_id')->nullable();
+            $table->timestamp('last_login_at')->nullable();
+            // ---------------------------------
+
             $table->rememberToken();
             $table->timestamps();
         });
