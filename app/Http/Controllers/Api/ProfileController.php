@@ -18,7 +18,6 @@ class ProfileController extends Controller
     #[OA\Response(response: 200, description: 'Berhasil')]
     public function show(Request $request)
     {
-        // Load relasi tenant untuk informasi organisasi
         $user = $request->user()->load('tenant');
 
         return response()->json([
@@ -37,12 +36,27 @@ class ProfileController extends Controller
         required: true,
         content: new OA\JsonContent(
             properties: [
-                new OA\Property(property: 'name', type: 'string', example: 'John Doe Update'),
-                new OA\Property(property: 'phone', type: 'string', example: '08123456789')
+                new OA\Property(
+                    property: 'name',
+                    type: 'string',
+                    example: 'John Doe Update'
+                ),
+                new OA\Property(
+                    property: 'phone',
+                    type: 'string',
+                    example: '08123456789'
+                )
             ]
         )
     )]
-    #[OA\Response(response: 200, description: 'Profil berhasil diupdate')]
+    #[OA\Response(
+        response: 200,
+        description: 'Profil berhasil diupdate'
+    )]
+    #[OA\Response(
+        response: 422,
+        description: 'Validasi gagal'
+    )]
     public function update(Request $request)
     {
         $user = $request->user();
@@ -67,6 +81,41 @@ class ProfileController extends Controller
         security: [['sanctum' => []]],
         tags: ['Profile']
     )]
+    #[OA\RequestBody(
+        required: true,
+        content: new OA\JsonContent(
+            required: ["current_password", "new_password", "new_password_confirmation"],
+            properties: [
+                new OA\Property(
+                    property: "current_password",
+                    type: "string",
+                    example: "passwordlama"
+                ),
+                new OA\Property(
+                    property: "new_password",
+                    type: "string",
+                    example: "passwordbaru123"
+                ),
+                new OA\Property(
+                    property: "new_password_confirmation",
+                    type: "string",
+                    example: "passwordbaru123"
+                )
+            ]
+        )
+    )]
+    #[OA\Response(
+        response: 200,
+        description: "Password berhasil diubah"
+    )]
+    #[OA\Response(
+        response: 400,
+        description: "Password saat ini salah"
+    )]
+    #[OA\Response(
+        response: 422,
+        description: "Validasi gagal"
+    )]
     public function updatePassword(Request $request)
     {
         $validated = $request->validate([
@@ -77,13 +126,19 @@ class ProfileController extends Controller
         $user = $request->user();
 
         if (!Hash::check($validated['current_password'], $user->password)) {
-            return response()->json(['success' => false, 'message' => 'Password saat ini salah'], 400);
+            return response()->json([
+                'success' => false,
+                'message' => 'Password saat ini salah'
+            ], 400);
         }
 
         $user->update([
             'password' => Hash::make($validated['new_password'])
         ]);
 
-        return response()->json(['success' => true, 'message' => 'Password berhasil diubah'], 200);
+        return response()->json([
+            'success' => true,
+            'message' => 'Password berhasil diubah'
+        ], 200);
     }
 }

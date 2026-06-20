@@ -2028,6 +2028,25 @@
                 ]
             }
         },
+        "/api/dashboard/summary": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Ambil ringkasan statistik untuk dashboard",
+                "operationId": "e04ac99c958d75bb1acbe01eeef47c67",
+                "responses": {
+                    "200": {
+                        "description": "Berhasil"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/donation-campaigns": {
             "get": {
                 "tags": [
@@ -4142,6 +4161,119 @@
                 ]
             }
         },
+        "/api/profile": {
+            "get": {
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Ambil profil user yang sedang login",
+                "operationId": "f1784685f8270527da017b3616288443",
+                "responses": {
+                    "200": {
+                        "description": "Berhasil"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Update data profil user",
+                "operationId": "875e8801180287e4193f1aced9023960",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "John Doe Update"
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "example": "08123456789"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Profil berhasil diupdate"
+                    },
+                    "422": {
+                        "description": "Validasi gagal"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/profile/password": {
+            "put": {
+                "tags": [
+                    "Profile"
+                ],
+                "summary": "Ubah password user",
+                "operationId": "732e4b5eec3a0588bcd0275105324024",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "current_password",
+                                    "new_password",
+                                    "new_password_confirmation"
+                                ],
+                                "properties": {
+                                    "current_password": {
+                                        "type": "string",
+                                        "example": "passwordlama"
+                                    },
+                                    "new_password": {
+                                        "type": "string",
+                                        "example": "passwordbaru123"
+                                    },
+                                    "new_password_confirmation": {
+                                        "type": "string",
+                                        "example": "passwordbaru123"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Password berhasil diubah"
+                    },
+                    "400": {
+                        "description": "Password saat ini salah"
+                    },
+                    "422": {
+                        "description": "Validasi gagal"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
         "/api/reminder-settings": {
             "get": {
                 "tags": [
@@ -4301,6 +4433,45 @@
                 "responses": {
                     "200": {
                         "description": "Dihapus"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/api/reports/cash-flow": {
+            "get": {
+                "tags": [
+                    "Reports"
+                ],
+                "summary": "Laporan Arus Kas (Pemasukan & Pengeluaran)",
+                "operationId": "1f0e621314de6bccc6cfbff2a6d74495",
+                "parameters": [
+                    {
+                        "name": "start_date",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "end_date",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Berhasil"
                     }
                 },
                 "security": [
@@ -5694,6 +5865,20 @@
                     }
                 ]
             }
+        },
+        "/api/webhooks/payment-gateway": {
+            "post": {
+                "tags": [
+                    "Webhooks"
+                ],
+                "summary": "Endpoint untuk menerima callback dari Payment Gateway",
+                "operationId": "cee46f3ca52d68e32fa970b9773639d3",
+                "responses": {
+                    "200": {
+                        "description": "Webhook diterima"
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -5791,6 +5976,10 @@
             "description": "Closing Periods"
         },
         {
+            "name": "Dashboard",
+            "description": "Dashboard"
+        },
+        {
             "name": "Donation Campaigns",
             "description": "Donation Campaigns"
         },
@@ -5879,8 +6068,16 @@
             "description": "Permissions"
         },
         {
+            "name": "Profile",
+            "description": "Profile"
+        },
+        {
             "name": "Reminder Settings",
             "description": "Reminder Settings"
+        },
+        {
+            "name": "Reports",
+            "description": "Reports"
         },
         {
             "name": "Roles",
