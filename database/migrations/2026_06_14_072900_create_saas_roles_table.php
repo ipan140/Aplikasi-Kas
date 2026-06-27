@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('saas_roles', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->text('description')->nullable(); // Tambahkan baris ini
             $table->timestamps();
         });
     }

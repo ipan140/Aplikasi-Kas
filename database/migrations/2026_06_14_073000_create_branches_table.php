@@ -16,9 +16,11 @@ return new class extends Migration
             $table->foreignId('tenant_id')->constrained('tenants')->cascadeOnDelete();
             $table->foreignId('organization_id')->constrained('organizations')->cascadeOnDelete();
             $table->string('name');
+            $table->string('code');
             $table->text('address')->nullable();
             $table->string('phone')->nullable();
             $table->timestamps();
+            $table->boolean('is_active')->default(true);
         });
     }
 

@@ -14,8 +14,10 @@ return new class extends Migration
         Schema::create('permissions', function (Blueprint $table) {
             $table->id();
             $table->string('module');
+            $table->string('name'); // <-- Pastikan kolom ini ada
             $table->string('action');
             $table->string('description')->nullable();
+            $table->timestamps();
         });
     }
 

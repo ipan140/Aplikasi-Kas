@@ -14,9 +14,13 @@ return new class extends Migration
         Schema::create('tenant_trials', function (Blueprint $table) {
             $table->id();
             $table->foreignId('tenant_id')->constrained('tenants')->cascadeOnDelete();
+            $table->integer('days');
             $table->timestamp('started_at')->nullable();
             $table->timestamp('ended_at')->nullable();
-            $table->string('status');
+
+            // Tambahkan default 'active' agar lebih aman saat insert data
+            $table->string('status')->default('active');
+
             $table->timestamps();
         });
     }
